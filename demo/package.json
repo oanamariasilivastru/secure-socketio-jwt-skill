@@ -1,0 +1,16 @@
+{
+  "name": "secure-socketio-jwt-demo",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node gateway.mjs",
+    "test": "node --test --test-reporter=spec verify.mjs"
+  },
+  "dependencies": {
+    "jsonwebtoken": "^9.0.3",
+    "socket.io": "^4.8.4",
+    "socket.io-client": "^4.8.4"
+  }
+}

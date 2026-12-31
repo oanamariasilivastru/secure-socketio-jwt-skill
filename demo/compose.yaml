@@ -1,0 +1,25 @@
+name: socketlab-jwt-demo
+
+services:
+  gateway:
+    build: .
+    environment:
+      - BIND_ADDRESS=0.0.0.0
+      - SOCKET_LAB_KEY
+    ports:
+      - "127.0.0.1:3000:3000"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/health"]
+      interval: 2s
+      timeout: 2s
+      retries: 15
+
+  verify:
+    build: .
+    profiles: ["test"]
+    command: ["npm", "test"]
+    environment:
+      GATEWAY_URL: http://gateway:3000
+    depends_on:
+      gateway:
+        condition: service_healthy

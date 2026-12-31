@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SocketLab | WebSocket security</title>
+  <link rel="icon" href="/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/socket.io/socket.io.js" defer></script>
+  <script src="/app.js" type="module"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap bar">
+      <div class="brand"><img src="/mark.svg" width="36" height="36" alt="">SocketLab</div>
+      <span class="stack">JWT + Socket.IO</span>
+      <span id="status" class="connection" role="status">Connecting</span>
+      <button class="guide-button" id="guide-open" aria-label="How it works">
+        <svg class="icon" aria-hidden="true"><use href="/icons.svg#guide"/></svg>
+        <span>How it works</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="intro">
+      <div>
+        <h1>WebSocket security lab</h1>
+        <p>Test who can send a private event and which devices receive it.</p>
+      </div>
+      <button class="secondary" id="reset" disabled aria-label="Reset demo">
+        <svg class="icon" aria-hidden="true"><use href="/icons.svg#reset"/></svg>
+        <span>Reset demo</span>
+      </button>
+    </div>
+
+    <div class="workspace">
+      <section class="panel controls" aria-labelledby="control-title">
+        <h2 id="control-title">
+          <svg class="icon" aria-hidden="true"><use href="/icons.svg#sliders"/></svg>
+          Event controls
+        </h2>
+        <form id="dispatch">
+          <fieldset id="controls" disabled>
+            <fieldset class="senders">
+              <legend>Send as</legend>
+              <div class="pair">
+                <label class="sender">
+                  <input type="radio" name="sender" value="sam" checked>
+                  <svg class="portrait" aria-hidden="true"><use href="/icons.svg#sam"/></svg>
+                  <span>Sam<small>Admin</small></span>
+                </label>
+                <label class="sender">
+                  <input type="radio" name="sender" value="bob">
+                  <svg class="portrait" aria-hidden="true"><use href="/icons.svg#bob"/></svg>
+                  <span>Bob<small>Member</small></span>
+                </label>
+              </div>
+            </fieldset>
+            <label class="field" for="report">Report</label>
+            <div class="select-wrap">
+              <svg class="icon" aria-hidden="true"><use href="/icons.svg#file"/></svg>
+              <select id="report" name="report"></select>
+              <svg class="icon" aria-hidden="true"><use href="/icons.svg#down"/></svg>
+            </div>
+            <button class="primary" id="send" type="submit">
+              <svg class="icon" aria-hidden="true"><use href="/icons.svg#send"/></svg>
+              Send reminder
+            </button>
+            <div class="checks">
+              <h3>
+                <svg class="icon" aria-hidden="true"><use href="/icons.svg#lock"/></svg>
+                Token checks
+              </h3>
+              <div class="pair">
+                <button type="button" class="secondary" id="missing">
+                  <svg class="icon" aria-hidden="true"><use href="/icons.svg#empty"/></svg>No token
+                </button>
+                <button type="button" class="secondary" id="expired">
+                  <svg class="icon" aria-hidden="true"><use href="/icons.svg#clock"/></svg>Expired token
+                </button>
+              </div>
+              <button type="button" class="secondary" id="guest">
+                <svg class="icon" aria-hidden="true"><use href="/icons.svg#timer"/></svg>
+                <span id="guest-label">Start 5-second guest session</span>
+              </button>
+            </div>
+          </fieldset>
+        </form>
+      </section>
+
+      <section class="panel topology" aria-labelledby="sessions-title">
+        <header class="panel-head">
+          <h2 id="sessions-title">
+            <svg class="icon" aria-hidden="true"><use href="/icons.svg#network"/></svg>
+            Live sessions
+          </h2>
+          <span id="count">0 of 4 connected</span>
+        </header>
+        <div class="network">
+          <div class="gateway">
+            <svg class="icon" aria-hidden="true"><use href="/icons.svg#shield"/></svg>
+            <span>Socket.IO gateway<small>JWT verification</small></span>
+          </div>
+          <div class="tree">
+            <svg class="wires" viewBox="0 0 800 64" preserveAspectRatio="none" aria-hidden="true">
+              <path id="wire-laptop" d="M400 0V17Q400 30 386 30H114Q100 30 100 44V64"/>
+              <path id="wire-phone" d="M400 0V17Q400 30 386 30H314Q300 30 300 44V64"/>
+              <path id="wire-bob" d="M400 0V17Q400 30 414 30H486Q500 30 500 44V64"/>
+              <path id="wire-sam" d="M400 0V17Q400 30 414 30H686Q700 30 700 44V64"/>
+            </svg>
+            <div class="devices" id="devices"></div>
+          </div>
+        </div>
+        <div id="feedback" class="feedback" role="status" aria-live="polite">
+          <svg class="icon" aria-hidden="true"><use id="feedback-icon" href="/icons.svg#info"/></svg>
+          <div>
+            <strong id="outcome">Opening secure sessions</strong>
+            <p id="explanation">Waiting for the gateway to verify each token.</p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section class="panel activity" aria-labelledby="log-title">
+      <header class="panel-head">
+        <h2 id="log-title">
+          <svg class="icon" aria-hidden="true"><use href="/icons.svg#terminal"/></svg>
+          Event log <span id="log-count">0</span>
+        </h2>
+        <button class="text-action" id="clear" disabled>
+          <svg class="icon" aria-hidden="true"><use href="/icons.svg#trash"/></svg>Clear log
+        </button>
+      </header>
+      <div class="log-scroll">
+        <table>
+          <thead><tr><th>Time</th><th>Session</th><th>Event</th><th>Result</th></tr></thead>
+          <tbody id="log"></tbody>
+        </table>
+        <p id="empty-log">New events will appear here.</p>
+      </div>
+    </section>
+  </main>
+
+  <template id="device">
+    <button type="button" class="device" aria-haspopup="dialog" aria-controls="inspector">
+      <span class="face"><svg class="portrait" aria-hidden="true"><use/></svg></span>
+      <strong class="name"></strong>
+      <span class="device-kind"><svg class="icon" aria-hidden="true"><use/></svg><span></span></span>
+      <code class="room"></code>
+      <span class="received"><svg class="icon" aria-hidden="true"><use/></svg><span></span></span>
+    </button>
+  </template>
+
+  <dialog id="inspector" aria-labelledby="inspect-title">
+    <form method="dialog"><button aria-label="Close details" class="close"><svg class="icon" aria-hidden="true"><use href="/icons.svg#close"/></svg></button></form>
+    <h2 id="inspect-title">Session details</h2>
+    <p id="inspect-state"></p>
+    <dl id="details"></dl>
+    <button class="secondary" id="toggle-connection"></button>
+  </dialog>
+
+  <dialog id="guide" aria-labelledby="guide-title">
+    <form method="dialog"><button aria-label="Close guide" class="close"><svg class="icon" aria-hidden="true"><use href="/icons.svg#close"/></svg></button></form>
+    <h2 id="guide-title">How it works</h2>
+    <p>This local lab opens four real sockets with server-issued demo identities. Each tab has its own rooms.</p>
+    <ol>
+      <li><strong>Send as Sam.</strong> Choose Alice's report. Both of her devices get the reminder, Bob gets nothing, and Sam gets an audit event.</li>
+      <li><strong>Switch to Bob.</strong> The same request is denied. A valid token proves who Bob is, but only an admin can send reminders.</li>
+      <li><strong>Inspect a device.</strong> Select a session to see its verified identity and rooms. Disconnect Alice's phone and send again.</li>
+      <li><strong>Try the token checks.</strong> Missing and expired tokens fail at connection time. A five-second guest connects first, then the server closes its idle socket.</li>
+    </ol>
+    <p>Reset demo starts fresh sessions. Clear log only removes the visible history.</p>
+  </dialog>
+</body>
+</html>

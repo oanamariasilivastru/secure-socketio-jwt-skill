@@ -13,6 +13,10 @@ This tutorial builds that scenario from an empty directory. You will verify a JW
 client connects, decide which actions it may perform, and close an already open connection
 when the token expires. No existing application, database or cloud account is required.
 
+**Try it in the browser:** [SocketLab](demo/) implements the same handshake, event permissions,
+private rooms and expiry checks as the tutorial. [Run the interactive demo](#run-the-interactive-demo)
+or follow the five-file walkthrough below.
+
 ## 1. What the example demonstrates
 
 An HTTP API can check an access token on every request. A WebSocket connection can stay open
@@ -60,6 +64,54 @@ after the transport opens but before the application accepts the socket. A rejec
 therefore produces `connect_error`, not necessarily an HTTP `401`.
 
 ## 2. Start the working system
+
+### Run the interactive demo
+
+From the root of this repository, use Node.js 22+ and npm:
+
+```powershell
+Set-Location .\demo
+npm ci
+npm test
+npm start
+```
+
+Open <http://127.0.0.1:3000> and leave the terminal running. Press `Ctrl+C` to stop it.
+The tests use a separate temporary port. Alternatively, from `demo` use Docker Compose:
+
+```powershell
+docker compose up -d --build --wait gateway
+docker compose run --rm --build verify
+# After the demonstration:
+docker compose --profile test down
+```
+
+One page represents four separate WebSocket clients. Use the **Event log** to check what the
+server actually accepted and what each socket received.
+
+| Try this | What to look for |
+|---|---|
+| Send Alice's report as Sam | A `report:ready` on each Alice device, an `audit:sent` for Sam and nothing for Bob. |
+| Select Alice's phone and disconnect it, then send again | Only the laptop gets the next reminder. Reconnecting rejoins the rooms without replaying missed events. |
+| Send Bob's report as Sam | The server resolves `r2` to Bob. Neither Alice device gets a reminder. |
+| Switch the sender to Bob | `FORBIDDEN` on the same event. Bob is authenticated but lacks the admin role. |
+| Choose **No token** or **Expired token** | `connect_error: Unauthorized` on a separate connection, before any rooms are joined. |
+| Start the five-second guest session | The guest connects, stays idle and is disconnected by the server at expiry. |
+
+**Local lab only.** The [demo issuer](demo/auth.mjs) creates a fixed set of synthetic identities,
+including an administrator, for anyone who opens the page. This is not a production login service.
+The [gateway](demo/gateway.mjs) scopes rooms to a random signed lab ID, so separate tabs and resets
+do not share events. The page shows the logical room names without the lab prefix. Regular tokens
+last 30 minutes. **Reset demo** creates new sessions; **Clear log** only clears the displayed rows.
+
+The demo generates an in-memory signing key on startup unless `SOCKET_LAB_KEY` is set.
+Unlike the manual lab below, the [verifier](demo/verify.mjs) receives only demo tokens, not
+the key. The browser port is bound to loopback. Do not expose this demo to a public network.
+
+### Build the tutorial from scratch
+
+The remaining steps are an alternative, terminal-only exercise. Use a separate directory;
+you do not need to recreate these files to use the browser demo.
 
 **Requirements:** Docker with Docker Compose v2 or newer and a PowerShell terminal.
 The lab runs Node.js inside containers. Keep the same terminal open for all steps.
